@@ -60,4 +60,17 @@ function bootstrap() {
   loop.start();
 }
 
+window.addEventListener('error', (e) => {
+  const canvas = document.getElementById('game-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(0, 0, canvas.width, 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px monospace';
+    ctx.fillText(`Error: ${e.message}`, 16, 36);
+  }
+});
+
 window.addEventListener('DOMContentLoaded', bootstrap);
