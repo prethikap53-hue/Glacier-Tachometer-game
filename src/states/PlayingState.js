@@ -42,6 +42,7 @@ export class PlayingState {
 
   enter(params = {}) {
     if (!params.resume) {
+      this.icefield.configureLevel(params.level || 1);
       this.reset();
     }
   }

@@ -13,8 +13,30 @@ export class AlpineIcefield {
 
     this.clouds = this._createClouds(8);
     this.snowParticles = this._createSnow(110);
-    this.platforms = this._createPlatforms();
-    this.crevasses = this._createCrevasses();
+    this.configureLevel(1);
+  }
+
+  configureLevel(level = 1) {
+    this.level = level;
+    if (level >= 2) {
+      // Level 2: Split lanes, exposed ledges, moving snow cornices, 3 assemblies
+      this.platforms = [
+        { x: 110, y: 210, w: 150, h: 22, guarded: false, moving: false },
+        { x: 460, y: 360, w: 280, h: 22, guarded: false, moving: false }, // Split upper lane
+        { x: 860, y: 230, w: 155, h: 22, guarded: false, moving: false },
+        { x: 260, y: 460, w: 130, h: 20, guarded: false, moving: true, baseX: 260, range: 95, speed: 1.4 },
+        { x: 820, y: 450, w: 130, h: 20, guarded: false, moving: true, baseX: 820, range: 85, speed: 1.7 },
+      ];
+      this.crevasses = [
+        { x: 210, w: 92, bridge: true, narrow: true },
+        { x: 590, w: 88, bridge: true, narrow: true },
+        { x: 960, w: 96, bridge: true, narrow: true },
+      ];
+    } else {
+      this.platforms = this._createPlatforms();
+      this.crevasses = this._createCrevasses();
+    }
+
     this.assemblies = this.crevasses.map(
       (cr) => new CrevasseTachometerAssembly(cr.x, cr.w, this.height - 86)
     );
@@ -69,6 +91,13 @@ export class AlpineIcefield {
   update(dt, scrollDelta = 0) {
     this.time += dt;
     this.scroll += scrollDelta;
+
+    // Move snow cornices
+    for (const p of this.platforms) {
+      if (p.moving) {
+        p.x = p.baseX + Math.sin(this.time * p.speed) * p.range;
+      }
+    }
 
     // Coupled drive-line physics between adjacent assemblies (equal & opposite torque)
     const couplingStiffness = 1.8;
@@ -261,6 +290,10 @@ export class AlpineIcefield {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(p.x, p.y - 14, 6, 14);
         ctx.fillRect(p.x + p.w - 6, p.y - 14, 6, 14);
+      } else if (p.moving) {
+        // Snow cornice overhang indicator
+        ctx.fillStyle = '#f0f9ff';
+        ctx.fillRect(p.x - 4, p.y - 4, p.w + 8, 6);
       }
     }
   }
