@@ -1,11 +1,14 @@
 import { Collision } from '../engine/Collision.js';
 import { AlpineIcefield } from '../world/AlpineIcefield.js';
+import { WindSystem } from '../world/WindSystem.js';
 import { Player } from '../entities/Player.js';
+import { Token } from '../entities/Token.js';
 
 export class PlayingState {
   constructor(context) {
     this.ctxInfo = context;
     this.icefield = new AlpineIcefield(context.width, context.height);
+    this.wind = new WindSystem(context.width, context.height);
     this.reset();
   }
 
@@ -19,8 +22,16 @@ export class PlayingState {
     this.distance = 0;
     this.hazards = [];
     this.crystals = [];
+    this.tokens = this._spawnLedgeTokens();
     this.spawnTimer = 0;
     this.crystalTimer = 0;
+    this.tokenTimer = 4.0;
+  }
+
+  _spawnLedgeTokens() {
+    return this.icefield.platforms.map(
+      (p) => new Token(p.x + p.w * (0.3 + Math.random() * 0.4), p.y - 11)
+    );
   }
 
   enter(params = {}) {
@@ -52,6 +63,7 @@ export class PlayingState {
     this.distance += 120 * rpmFactor * dt;
     this.score = Math.floor(this.distance);
     this.icefield.update(dt, 90 * rpmFactor * dt);
+    this.wind.update(dt);
 
     // Check flywheel redline failure
     for (const assembly of this.icefield.assemblies) {
@@ -140,6 +152,31 @@ export class PlayingState {
         this.crystals.splice(i, 1);
       }
     }
+
+    // Update lightweight tokens on unguarded ledges
+    const windForce = this.wind.getWindForce();
+    for (let i = this.tokens.length - 1; i >= 0; i--) {
+      const t = this.tokens[i];
+      t.update(dt, windForce, this.icefield.platforms);
+
+      if (Collision.circleRect(t, playerBounds)) {
+        this.distance += 300;
+        this.tokens.splice(i, 1);
+        continue;
+      }
+
+      if (t.y > height + 40 || t.x < -40 || t.x > width + 40) {
+        this.tokens.splice(i, 1);
+      }
+    }
+
+    // Periodically replenish tokens on ledges
+    this.tokenTimer -= dt;
+    if (this.tokenTimer <= 0 && this.tokens.length < 3) {
+      const p = this.icefield.platforms[Math.floor(Math.random() * this.icefield.platforms.length)];
+      this.tokens.push(new Token(p.x + p.w * (0.25 + Math.random() * 0.5), p.y - 11));
+      this.tokenTimer = 4.5;
+    }
   }
 
   render(ctx) {
@@ -179,8 +216,16 @@ export class PlayingState {
       ctx.strokeRect(h.x, h.y, h.width, h.height);
     }
 
+    // Lightweight ledge tokens
+    for (const t of this.tokens) {
+      t.render(ctx);
+    }
+
     // Animated player character
     this.player.render(ctx);
+
+    // Wind gust particles & warning banner
+    this.wind.render(ctx);
 
     // HUD: Score & Tachometer Gauge
     ctx.fillStyle = '#e0f7ff';
