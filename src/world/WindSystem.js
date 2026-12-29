@@ -39,14 +39,15 @@ export class WindSystem {
     if (this.timer <= 0) {
       if (this.phase === 'idle') {
         this.phase = 'warning';
-        this.timer = 2.0;
+        this.timer = 1.8 + Math.random() * 0.6;
         this.direction = Math.random() < 0.5 ? -1 : 1;
+        this.gustStrength = 380 + Math.random() * 240;
       } else if (this.phase === 'warning') {
         this.phase = 'gust';
-        this.timer = 3.0;
+        this.timer = 2.2 + Math.random() * 1.6;
       } else {
         this.phase = 'idle';
-        this.timer = 5.0 + Math.random() * 3.0;
+        this.timer = 3.5 + Math.random() * 3.5;
       }
     }
 

@@ -53,10 +53,24 @@ export class Level2SplitLanes {
       if (allHighSafe) {
         this.challengeTimer += dt;
         if (this.challengeTimer >= 7.0) {
-          this.step = 7; // Triggers WinState
+          this.step = 3;
+          this.challengeTimer = 0;
         }
       } else {
         this.challengeTimer = Math.max(0, this.challengeTimer - dt * 0.85);
+      }
+    } else if (this.step === 3) {
+      // Challenge 4: Synchronize all 3 coupled flywheels within 120 RPM of each other above 480 RPM for 5s
+      const rpms = assemblies.map((a) => a.rpm);
+      const spread = Math.max(...rpms) - Math.min(...rpms);
+      const synced = !anyRedline && rpms.every((r) => r >= 480) && spread <= 120;
+      if (synced) {
+        this.challengeTimer += dt;
+        if (this.challengeTimer >= 5.0) {
+          this.step = 7; // Triggers WinState
+        }
+      } else {
+        this.challengeTimer = Math.max(0, this.challengeTimer - dt * 0.7);
       }
     }
   }
@@ -68,11 +82,13 @@ export class Level2SplitLanes {
 
     switch (this.step) {
       case 0:
-        return `DUAL-TARGET (1/3): Hold Left & Right flywheels 450+ RPM & safe (${this.challengeTimer.toFixed(1)}/6.0s)`;
+        return `DUAL-TARGET (1/4): Hold Left & Right flywheels 450+ RPM & safe (${this.challengeTimer.toFixed(1)}/6.0s)`;
       case 1:
-        return 'SPLIT LANES (2/3): Collect 4 Tokens across upper & lower exposed ledges';
+        return 'SPLIT LANES (2/4): Collect 4 Tokens across upper & lower exposed ledges';
       case 2:
-        return `FINAL SURGE (3/3): Hold ALL 3 flywheels 550+ RPM & below Redline (${this.challengeTimer.toFixed(1)}/7.0s)`;
+        return `FINAL SURGE (3/4): Hold ALL 3 flywheels 550+ RPM & below Redline (${this.challengeTimer.toFixed(1)}/7.0s)`;
+      case 3:
+        return `SYNC CHALLENGE (4/4): Keep all 3 flywheels within 120 RPM of each other (${this.challengeTimer.toFixed(1)}/5.0s)`;
       default:
         return 'LEVEL 2 COMPLETE!';
     }
