@@ -53,6 +53,18 @@ export class PlayingState {
     this.score = Math.floor(this.distance);
     this.icefield.update(dt, 90 * rpmFactor * dt);
 
+    // Check flywheel redline failure
+    for (const assembly of this.icefield.assemblies) {
+      if (assembly.hasFailed) {
+        states.change('gameover', {
+          score: this.score,
+          maxRpm: Math.round(this.rpm),
+          reason: 'FLYWHEEL REDLINE FAILURE',
+        });
+        return;
+      }
+    }
+
     // Spawn glacier hazards
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {

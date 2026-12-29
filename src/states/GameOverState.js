@@ -8,6 +8,7 @@ export class GameOverState {
   enter(params = {}) {
     this.score = params.score || 0;
     this.maxRpm = params.maxRpm || 0;
+    this.reason = params.reason || 'HULL BREACHED';
   }
 
   update() {
@@ -28,8 +29,8 @@ export class GameOverState {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ff6b6b';
-    ctx.font = 'bold 58px "Segoe UI", sans-serif';
-    ctx.fillText('HULL BREACHED', width / 2, height * 0.35);
+    ctx.font = 'bold 54px "Segoe UI", sans-serif';
+    ctx.fillText(this.reason, width / 2, height * 0.35);
 
     ctx.fillStyle = '#e0f7ff';
     ctx.font = 'bold 30px "Segoe UI", sans-serif';

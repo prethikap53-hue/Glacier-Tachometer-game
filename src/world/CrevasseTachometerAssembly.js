@@ -30,6 +30,10 @@ export class CrevasseTachometerAssembly {
     this.angleB = 0;
     this.rpm = this._computeRpm(this.angularVelocityA);
     this.maxRpm = this._computeRpm(this.maxAngularVelocity);
+    this.redlineRpm = this.maxRpm * 0.8;
+    this.redlineTimer = 0;
+    this.failureDuration = 2.5; // seconds in redline before mechanical failure
+    this.hasFailed = false;
     this.bridgeDeployed = true;
 
     this.controlPoint = {
@@ -87,6 +91,16 @@ export class CrevasseTachometerAssembly {
     // Update RPM readout
     this.rpm = this._computeRpm(this.angularVelocityA);
 
+    // Redline safety limit check
+    if (this.rpm >= this.redlineRpm) {
+      this.redlineTimer += dt;
+      if (this.redlineTimer >= this.failureDuration) {
+        this.hasFailed = true;
+      }
+    } else {
+      this.redlineTimer = Math.max(0, this.redlineTimer - dt * 1.5);
+    }
+
     // Reset applied torque for next frame
     this.controlPoint.appliedTorque = 0;
   }
@@ -108,26 +122,51 @@ export class CrevasseTachometerAssembly {
     this._drawFlywheel(ctx, cx, cy + 32, 22, this.angleA, '#1e3a5f', '#7dd3fc');
     this._drawFlywheel(ctx, cx + 28, cy + 12, 14, this.angleB, '#0f2942', '#38bdf8');
 
-    // Speed Indicator Gauge
+    // Speed Indicator Gauge with Redline Zone
     const gx = cx + 6;
     const gy = cy - 16;
-    const gr = 16;
+    const gr = 18;
+    const startA = Math.PI * 0.75;
+    const endA = Math.PI * 2.25;
+    const redlineStartA = startA + (this.redlineRpm / this.maxRpm) * (endA - startA);
+
     ctx.fillStyle = '#06131f';
     ctx.beginPath();
     ctx.arc(gx, gy, gr, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 2;
+
+    // Base arc
+    ctx.strokeStyle = '#1e3a5f';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr - 3, startA, endA);
+    ctx.stroke();
+
+    // Redline zone arc
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr - 3, redlineStartA, endA);
     ctx.stroke();
 
     const ratio = Math.min(1, this.rpm / this.maxRpm);
-    const needleAngle = Math.PI * 0.75 + ratio * Math.PI * 1.5;
-    ctx.strokeStyle = ratio > 0.75 ? '#ff595e' : '#38bdf8';
+    const needleAngle = startA + ratio * (endA - startA);
+    const inRedline = this.rpm >= this.redlineRpm;
+    ctx.strokeStyle = inRedline ? '#ff4d4d' : '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(gx, gy);
-    ctx.lineTo(gx + Math.cos(needleAngle) * (gr - 4), gy + Math.sin(needleAngle) * (gr - 4));
+    ctx.lineTo(gx + Math.cos(needleAngle) * (gr - 5), gy + Math.sin(needleAngle) * (gr - 5));
     ctx.stroke();
+
+    // Redline failure countdown bar above gauge
+    if (this.redlineTimer > 0) {
+      const failRatio = Math.min(1, this.redlineTimer / this.failureDuration);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(gx - 18, gy - gr - 10, 36, 5);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(gx - 18, gy - gr - 10, 36 * failRatio, 5);
+    }
 
     // Mechanical Control Point (lever)
     const cp = this.controlPoint;
