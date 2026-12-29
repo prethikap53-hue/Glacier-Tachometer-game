@@ -1,5 +1,6 @@
 import { Collision } from '../engine/Collision.js';
 import { AlpineIcefield } from '../world/AlpineIcefield.js';
+import { Player } from '../entities/Player.js';
 
 export class PlayingState {
   constructor(context) {
@@ -10,15 +11,7 @@ export class PlayingState {
 
   reset() {
     const { width, height } = this.ctxInfo;
-    this.player = {
-      x: width * 0.5 - 22,
-      y: height - 110,
-      width: 44,
-      height: 54,
-      speed: 440,
-      vx: 0,
-      vy: 0,
-    };
+    this.player = new Player(width * 0.5 - 20, height - 150);
 
     this.rpm = 1200;
     this.maxRpm = 8000;
@@ -44,39 +37,16 @@ export class PlayingState {
       return;
     }
 
-    // Movement input (Keyboard + Pointer)
-    let moveX = 0;
-    let moveY = 0;
-    if (input.isDown('ArrowLeft') || input.isDown('KeyA')) moveX -= 1;
-    if (input.isDown('ArrowRight') || input.isDown('KeyD')) moveX += 1;
-    if (input.isDown('ArrowUp') || input.isDown('KeyW')) moveY -= 1;
-    if (input.isDown('ArrowDown') || input.isDown('KeyS')) moveY += 1;
+    const groundY = height - 86;
+    const isRunning = this.player.update(dt, input, width, groundY, this.icefield.platforms);
 
-    const boosting = input.isDown('Space') || input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-
-    if (boosting) {
+    if (isRunning) {
       this.rpm = Math.min(this.maxRpm, this.rpm + 3800 * dt);
     } else {
       this.rpm = Math.max(1200, this.rpm - 1800 * dt);
     }
 
     const rpmFactor = 1 + (this.rpm / this.maxRpm) * 1.15;
-    const speed = this.player.speed * (boosting ? 1.35 : 1);
-
-    if (moveX !== 0 || moveY !== 0) {
-      const len = Math.hypot(moveX, moveY);
-      this.player.x += (moveX / len) * speed * dt;
-      this.player.y += (moveY / len) * speed * dt;
-    } else if (input.pointer.isDown) {
-      const targetX = input.pointer.x - this.player.width / 2;
-      const targetY = input.pointer.y - this.player.height / 2;
-      this.player.x += (targetX - this.player.x) * Math.min(1, 10 * dt);
-      this.player.y += (targetY - this.player.y) * Math.min(1, 10 * dt);
-    }
-
-    // Clamp player within logical bounds
-    this.player.x = Math.max(16, Math.min(width - this.player.width - 16, this.player.x));
-    this.player.y = Math.max(60, Math.min(height - this.player.height - 16, this.player.y));
 
     // Score & distance
     this.distance += 120 * rpmFactor * dt;
@@ -109,12 +79,14 @@ export class PlayingState {
       this.crystalTimer = 1.6 + Math.random() * 1.4;
     }
 
+    const playerBounds = this.player.getBounds();
+
     // Update hazards & AABB collision
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
       h.y += h.speed * dt;
 
-      if (Collision.rectRect(this.player, h)) {
+      if (Collision.rectRect(playerBounds, h)) {
         states.change('gameover', { score: this.score, maxRpm: Math.round(this.rpm) });
         return;
       }
@@ -129,7 +101,7 @@ export class PlayingState {
       const c = this.crystals[i];
       c.y += c.speed * dt;
 
-      if (Collision.circleRect(c, this.player)) {
+      if (Collision.circleRect(c, playerBounds)) {
         this.distance += 250;
         this.rpm = Math.min(this.maxRpm, this.rpm + 1200);
         this.crystals.splice(i, 1);
@@ -179,15 +151,8 @@ export class PlayingState {
       ctx.strokeRect(h.x, h.y, h.width, h.height);
     }
 
-    // Player craft
-    const p = this.player;
-    ctx.fillStyle = '#ff6b4a';
-    ctx.beginPath();
-    ctx.moveTo(p.x + p.width / 2, p.y);
-    ctx.lineTo(p.x + p.width, p.y + p.height);
-    ctx.lineTo(p.x, p.y + p.height);
-    ctx.closePath();
-    ctx.fill();
+    // Animated player character
+    this.player.render(ctx);
 
     // HUD: Score & Tachometer Gauge
     ctx.fillStyle = '#e0f7ff';
