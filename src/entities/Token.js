@@ -47,6 +47,15 @@ export class Token {
         this.y = p.y - this.radius;
         this.vy = 0;
         this.onLedge = true;
+        if (p.guarded) {
+          if (this.x - this.radius < p.x + 6) {
+            this.x = p.x + 6 + this.radius;
+            this.vx = Math.abs(this.vx) * 0.4;
+          } else if (this.x + this.radius > p.x + p.w - 6) {
+            this.x = p.x + p.w - 6 - this.radius;
+            this.vx = -Math.abs(this.vx) * 0.4;
+          }
+        }
         break;
       }
     }

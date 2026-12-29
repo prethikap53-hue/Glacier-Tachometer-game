@@ -4,6 +4,7 @@ import { WindSystem } from '../world/WindSystem.js';
 import { Player } from '../entities/Player.js';
 import { Token } from '../entities/Token.js';
 import { Hud } from '../ui/Hud.js';
+import { Level1FrozenFoundations } from '../levels/Level1FrozenFoundations.js';
 
 export class PlayingState {
   constructor(context) {
@@ -11,6 +12,7 @@ export class PlayingState {
     this.icefield = new AlpineIcefield(context.width, context.height);
     this.wind = new WindSystem(context.width, context.height);
     this.hud = new Hud(context.width, context.height);
+    this.level = new Level1FrozenFoundations();
     this.reset();
   }
 
@@ -69,6 +71,7 @@ export class PlayingState {
     this.score = Math.floor(this.distance);
     this.icefield.update(dt, 90 * rpmFactor * dt);
     this.wind.update(dt);
+    this.level.update(dt, input, this.player, this.icefield.assemblies, this.tokensCollected);
 
     // Check flywheel redline failure
     for (const assembly of this.icefield.assemblies) {
@@ -233,7 +236,7 @@ export class PlayingState {
     // Wind gust particles & warning banner
     this.wind.render(ctx);
 
-    // Premium HUD
+    // Premium HUD & Level 1 Guided Tutorial
     this.hud.render(ctx, {
       score: this.score,
       elapsedTime: this.elapsedTime,
@@ -244,5 +247,6 @@ export class PlayingState {
       tokensOnLedges: this.tokens.length,
       distance: this.distance,
     });
+    this.level.render(ctx, width);
   }
 }

@@ -53,9 +53,9 @@ export class AlpineIcefield {
 
   _createPlatforms() {
     return [
-      { x: 140, y: 220, w: 180, h: 24 },
-      { x: 540, y: 390, w: 210, h: 24 },
-      { x: 920, y: 260, w: 190, h: 24 },
+      { x: 140, y: 220, w: 180, h: 24, guarded: true },
+      { x: 540, y: 390, w: 210, h: 24, guarded: true },
+      { x: 920, y: 260, w: 190, h: 24, guarded: true },
     ];
   }
 
@@ -255,6 +255,13 @@ export class AlpineIcefield {
       ctx.strokeStyle = '#bae6fd';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+      // Protected ledge guard-rails
+      if (p.guarded) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(p.x, p.y - 14, 6, 14);
+        ctx.fillRect(p.x + p.w - 6, p.y - 14, 6, 14);
+      }
     }
   }
 
