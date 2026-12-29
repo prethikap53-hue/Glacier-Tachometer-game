@@ -5,6 +5,7 @@ import { Player } from '../entities/Player.js';
 import { Token } from '../entities/Token.js';
 import { Hud } from '../ui/Hud.js';
 import { Level1FrozenFoundations } from '../levels/Level1FrozenFoundations.js';
+import { Level2SplitLanes } from '../levels/Level2SplitLanes.js';
 
 export class PlayingState {
   constructor(context) {
@@ -42,7 +43,10 @@ export class PlayingState {
 
   enter(params = {}) {
     if (!params.resume) {
-      this.icefield.configureLevel(params.level || 1);
+      const lvl = params.level || 1;
+      this.icefield.configureLevel(lvl);
+      this.level = lvl >= 2 ? new Level2SplitLanes() : new Level1FrozenFoundations();
+      this.wind.gustStrength = lvl >= 2 ? 580 : 420;
       this.reset();
     }
   }
