@@ -81,12 +81,18 @@ export class PlayingState {
 
     const playerBounds = this.player.getBounds();
 
-    // Activate nearby crevasse-bridge tachometer control points
-    if (input.wasPressed('KeyE') || input.wasPressed('KeyF')) {
-      for (const assembly of this.icefield.assemblies) {
-        if (assembly.isPlayerNear(playerBounds) && assembly.activate()) {
-          this.rpm = Math.min(this.maxRpm, this.rpm + 900);
-          this.distance += 150;
+    // Control nearby crevasse-bridge flywheel assemblies via mechanical torque
+    const torqueDir =
+      input.isDown('KeyE') || input.isDown('KeyF') ? 1 : input.isDown('KeyQ') ? -1 : 0;
+
+    for (const assembly of this.icefield.assemblies) {
+      if (assembly.isPlayerNear(playerBounds)) {
+        assembly.applyMechanicalInput(torqueDir);
+        if (torqueDir > 0) {
+          this.rpm = Math.min(this.maxRpm, this.rpm + 1400 * dt);
+          this.distance += 80 * dt;
+        } else if (torqueDir < 0) {
+          this.rpm = Math.max(1200, this.rpm - 1800 * dt);
         }
       }
     }

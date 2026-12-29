@@ -1,8 +1,8 @@
 import { Collision } from '../engine/Collision.js';
 
 /**
- * Interactive crevasse-bridge tachometer assembly with coupled flywheels,
- * rotating shafts, speed indicator, and a mechanical control point.
+ * Interactive crevasse-bridge tachometer assembly with coupled flywheel
+ * rotational physics (angular velocity, torque, inertia, damping, gear ratio).
  */
 export class CrevasseTachometerAssembly {
   constructor(crevasseX, crevasseWidth, floorY) {
@@ -10,31 +10,41 @@ export class CrevasseTachometerAssembly {
     this.crevasseWidth = crevasseWidth;
     this.floorY = floorY;
 
-    // Assembly base positioned on the left edge of the crevasse
     this.x = crevasseX - 46;
     this.y = floorY - 78;
 
-    this.rpm = 600;
-    this.targetRpm = 600;
-    this.maxRpm = 4800;
+    // Rotational physics variables (radians/sec)
+    this.angularVelocityA = 4.0;
+    this.gearRatio = 1.6;
+    this.angularVelocityB = -this.angularVelocityA * this.gearRatio;
+
+    this.inertiaA = 2.4;
+    this.inertiaB = 1.1;
+    this.effectiveInertia = this.inertiaA + this.inertiaB * (this.gearRatio * this.gearRatio);
+    this.damping = 0.45;
+    this.driveTorque = 28.0;
+    this.brakeTorque = 36.0;
+    this.maxAngularVelocity = 85.0;
+
     this.angleA = 0;
     this.angleB = 0;
+    this.rpm = this._computeRpm(this.angularVelocityA);
+    this.maxRpm = this._computeRpm(this.maxAngularVelocity);
     this.bridgeDeployed = true;
 
-    // Mechanical control point (lever/valve)
     this.controlPoint = {
       x: this.x - 18,
       y: floorY - 42,
       width: 28,
       height: 42,
-      engaged: false,
-      cooldown: 0,
+      appliedTorque: 0,
     };
   }
 
-  /**
-   * Checks if player is within interaction range of the mechanical control point.
-   */
+  _computeRpm(omega) {
+    return (Math.abs(omega) * 60) / (Math.PI * 2);
+  }
+
   isPlayerNear(playerBounds) {
     const zone = {
       x: this.controlPoint.x - 28,
@@ -46,36 +56,46 @@ export class CrevasseTachometerAssembly {
   }
 
   /**
-   * Toggles or boosts the mechanical control point.
+   * Applies mechanical torque based on player interaction.
+   * @param {number} direction +1 to accelerate, -1 to brake, 0 for coasting
    */
-  activate() {
-    if (this.controlPoint.cooldown > 0) return false;
-    this.controlPoint.engaged = !this.controlPoint.engaged;
-    this.controlPoint.cooldown = 0.25;
-    this.targetRpm = this.controlPoint.engaged ? 4200 : 900;
-    this.bridgeDeployed = this.controlPoint.engaged;
-    return true;
+  applyMechanicalInput(direction) {
+    if (direction > 0) {
+      this.controlPoint.appliedTorque = this.driveTorque;
+    } else if (direction < 0) {
+      this.controlPoint.appliedTorque = -this.brakeTorque;
+    } else {
+      this.controlPoint.appliedTorque = 0;
+    }
   }
 
   update(dt) {
-    if (this.controlPoint.cooldown > 0) {
-      this.controlPoint.cooldown -= dt;
-    }
+    // Net torque = applied mechanical torque - viscous damping
+    const netTorque = this.controlPoint.appliedTorque - this.damping * this.angularVelocityA;
+    const angularAccel = netTorque / this.effectiveInertia;
 
-    // Smooth RPM interpolation
-    this.rpm += (this.targetRpm - this.rpm) * Math.min(1, 3.5 * dt);
+    this.angularVelocityA += angularAccel * dt;
+    this.angularVelocityA = Math.max(0, Math.min(this.maxAngularVelocity, this.angularVelocityA));
 
-    // Coupled flywheel angular velocities (1 : -1.6 gear ratio)
-    const omega = (this.rpm / 60) * Math.PI * 0.12;
-    this.angleA += omega * dt;
-    this.angleB -= omega * 1.6 * dt;
+    // Coupled flywheel B via gear ratio
+    this.angularVelocityB = -this.angularVelocityA * this.gearRatio;
+
+    // Integrate angles
+    this.angleA += this.angularVelocityA * dt;
+    this.angleB += this.angularVelocityB * dt;
+
+    // Update RPM readout
+    this.rpm = this._computeRpm(this.angularVelocityA);
+
+    // Reset applied torque for next frame
+    this.controlPoint.appliedTorque = 0;
   }
 
   render(ctx, playerNear = false) {
     const cx = this.x;
     const cy = this.y;
 
-    // Rotating horizontal drive shaft connecting assembly to bridge
+    // Rotating horizontal drive shaft
     ctx.fillStyle = '#475569';
     ctx.fillRect(cx + 10, cy + 28, 48, 8);
     const shaftStripe = ((this.angleA * 12) % 12 + 12) % 12;
@@ -84,9 +104,8 @@ export class CrevasseTachometerAssembly {
       ctx.fillRect(sx, cy + 28, 4, 8);
     }
 
-    // Coupled Flywheel A (primary)
+    // Coupled Flywheel A & B
     this._drawFlywheel(ctx, cx, cy + 32, 22, this.angleA, '#1e3a5f', '#7dd3fc');
-    // Coupled Flywheel B (secondary, geared)
     this._drawFlywheel(ctx, cx + 28, cy + 12, 14, this.angleB, '#0f2942', '#38bdf8');
 
     // Speed Indicator Gauge
@@ -103,7 +122,7 @@ export class CrevasseTachometerAssembly {
 
     const ratio = Math.min(1, this.rpm / this.maxRpm);
     const needleAngle = Math.PI * 0.75 + ratio * Math.PI * 1.5;
-    ctx.strokeStyle = ratio > 0.7 ? '#ff595e' : '#38bdf8';
+    ctx.strokeStyle = ratio > 0.75 ? '#ff595e' : '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(gx, gy);
@@ -117,7 +136,8 @@ export class CrevasseTachometerAssembly {
 
     ctx.save();
     ctx.translate(cp.x + 14, cp.y + 22);
-    ctx.rotate(cp.engaged ? 0.55 : -0.45);
+    const leverTilt = this.rpm > 200 ? 0.45 : -0.45;
+    ctx.rotate(leverTilt);
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -125,18 +145,17 @@ export class CrevasseTachometerAssembly {
     ctx.lineTo(0, -22);
     ctx.stroke();
 
-    ctx.fillStyle = cp.engaged ? '#22d3ee' : '#ff6b4a';
+    ctx.fillStyle = ratio > 0.5 ? '#22d3ee' : '#ff6b4a';
     ctx.beginPath();
     ctx.arc(0, -22, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Interaction prompt when player is near
     if (playerNear) {
       ctx.fillStyle = '#e0f7ff';
-      ctx.font = 'bold 13px "Segoe UI", sans-serif';
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('[E] CONTROL', cp.x + 14, cp.y - 14);
+      ctx.fillText('[E] +RPM  [Q] BRAKE', cp.x + 14, cp.y - 14);
     }
   }
 
@@ -153,7 +172,6 @@ export class CrevasseTachometerAssembly {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Spokes
     ctx.strokeStyle = rim;
     ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
