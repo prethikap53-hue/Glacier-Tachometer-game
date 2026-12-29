@@ -71,7 +71,7 @@ export class PlayingState {
     this.score = Math.floor(this.distance);
     this.icefield.update(dt, 90 * rpmFactor * dt);
     this.wind.update(dt);
-    this.level.update(dt, input, this.player, this.icefield.assemblies, this.tokensCollected);
+    this.level.update(dt, input, this.player, this.icefield.assemblies, this.tokensCollected, this.wind.phase);
 
     // Check flywheel redline failure
     for (const assembly of this.icefield.assemblies) {
