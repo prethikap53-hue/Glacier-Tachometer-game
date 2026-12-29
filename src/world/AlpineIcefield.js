@@ -1,3 +1,5 @@
+import { CrevasseTachometerAssembly } from './CrevasseTachometerAssembly.js';
+
 /**
  * Layered parallax alpine icefield environment with snow-covered mountains,
  * moving clouds, crevasses, ice bridges, frozen platforms, and snow particles.
@@ -13,6 +15,9 @@ export class AlpineIcefield {
     this.snowParticles = this._createSnow(110);
     this.platforms = this._createPlatforms();
     this.crevasses = this._createCrevasses();
+    this.assemblies = this.crevasses.map(
+      (cr) => new CrevasseTachometerAssembly(cr.x, cr.w, this.height - 86)
+    );
   }
 
   _createClouds(count) {
@@ -65,6 +70,10 @@ export class AlpineIcefield {
     this.time += dt;
     this.scroll += scrollDelta;
 
+    for (const a of this.assemblies) {
+      a.update(dt);
+    }
+
     for (const c of this.clouds) {
       c.x += c.speed * dt;
       if (c.x - c.w > this.width) {
@@ -84,12 +93,16 @@ export class AlpineIcefield {
     }
   }
 
-  render(ctx) {
+  render(ctx, playerBounds = null) {
     this._renderSky(ctx);
     this._renderClouds(ctx);
     this._renderParallaxMountains(ctx, 0.15, '#102e47', '#d8f1ff', 210);
     this._renderParallaxMountains(ctx, 0.35, '#0b2236', '#a8dcf5', 310);
     this._renderIcefieldFloorAndCrevasses(ctx);
+    for (const a of this.assemblies) {
+      const near = playerBounds ? a.isPlayerNear(playerBounds) : false;
+      a.render(ctx, near);
+    }
     this._renderFrozenPlatforms(ctx);
     this._renderSnow(ctx);
   }
@@ -104,6 +117,10 @@ export class AlpineIcefield {
   }
 
   _renderClouds(ctx) {
+    for (const a of this.assemblies) {
+      a.update(dt);
+    }
+
     for (const c of this.clouds) {
       ctx.fillStyle = `rgba(215, 242, 255, ${c.alpha})`;
       ctx.beginPath();

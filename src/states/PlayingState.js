@@ -81,6 +81,16 @@ export class PlayingState {
 
     const playerBounds = this.player.getBounds();
 
+    // Activate nearby crevasse-bridge tachometer control points
+    if (input.wasPressed('KeyE') || input.wasPressed('KeyF')) {
+      for (const assembly of this.icefield.assemblies) {
+        if (assembly.isPlayerNear(playerBounds) && assembly.activate()) {
+          this.rpm = Math.min(this.maxRpm, this.rpm + 900);
+          this.distance += 150;
+        }
+      }
+    }
+
     // Update hazards & AABB collision
     for (let i = this.hazards.length - 1; i >= 0; i--) {
       const h = this.hazards[i];
@@ -118,7 +128,7 @@ export class PlayingState {
     const { width, height } = this.ctxInfo;
 
     // Layered parallax alpine icefield background
-    this.icefield.render(ctx);
+    this.icefield.render(ctx, this.player.getBounds());
 
     // Subtle speed lines
     ctx.strokeStyle = 'rgba(130, 215, 255, 0.08)';
