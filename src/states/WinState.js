@@ -15,7 +15,9 @@ export class WinState {
   }
 
   enter(params = {}) {
+    this.level = params.level || 1;
     this.score = params.score || 0;
+    this.highScore = params.highScore || this.score;
     this.elapsedTime = params.elapsedTime || 0;
     this.tokensCollected = params.tokensCollected || 0;
     this.peakFlywheelRpm = params.peakFlywheelRpm || 0;
@@ -84,8 +86,9 @@ export class WinState {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#4ef2d2';
-    ctx.font = 'bold 54px "Segoe UI", sans-serif';
-    ctx.fillText('LEVEL 1 COMPLETE — YOU WIN!', width / 2, height * 0.22);
+    ctx.font = 'bold 48px "Segoe UI", sans-serif';
+    const title = this.level >= 2 ? 'EXPEDITION COMPLETE — FINAL VICTORY!' : 'LEVEL 1 COMPLETE — YOU WIN!';
+    ctx.fillText(title, width / 2, height * 0.22);
 
     // Stats card
     const cardW = 480;
@@ -105,13 +108,14 @@ export class WinState {
 
     const rows = [
       ['FINAL SCORE', `${this.score}`],
+      ['HIGH SCORE (LOCAL)', `${this.highScore}`],
       ['ELAPSED TIME', timeStr],
       ['TOKENS COLLECTED', `${this.tokensCollected}`],
       ['PEAK FLYWHEEL SPEED', `${Math.round(this.peakFlywheelRpm)} RPM`],
     ];
 
     rows.forEach(([label, value], i) => {
-      const ry = cardY + 42 + i * 44;
+      const ry = cardY + 34 + i * 36;
       ctx.textAlign = 'left';
       ctx.fillStyle = '#9be2ff';
       ctx.font = '18px "Segoe UI", sans-serif';

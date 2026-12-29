@@ -10,7 +10,9 @@ export class GameOverState {
   }
 
   enter(params = {}) {
+    this.level = params.level || 1;
     this.score = params.score || 0;
+    this.highScore = params.highScore || this.score;
     this.maxRpm = params.maxRpm || 0;
     this.reason = params.reason || 'OUT / GAME OVER';
     this.hovered = null;
@@ -50,14 +52,14 @@ export class GameOverState {
       if (Collision.pointInRect(input.pointer.x, input.pointer.y, btn)) {
         this.hovered = btn.id;
         if (input.pointer.wasPressed) {
-          states.change(btn.id === 'restart' ? 'playing' : 'menu');
+          states.change(btn.id === 'restart' ? 'playing' : 'menu', { level: this.level });
           return;
         }
       }
     }
 
     if (input.wasPressed('Space') || input.wasPressed('Enter') || input.wasPressed('KeyR')) {
-      states.change('playing');
+      states.change('playing', { level: this.level });
     } else if (input.wasPressed('KeyM')) {
       states.change('menu');
     }
@@ -76,7 +78,7 @@ export class GameOverState {
 
     ctx.fillStyle = '#e0f7ff';
     ctx.font = 'bold 30px "Segoe UI", sans-serif';
-    ctx.fillText(`FINAL SCORE: ${this.score}`, width / 2, height * 0.45);
+    ctx.fillText(`FINAL SCORE: ${this.score}   |   HIGH SCORE: ${this.highScore}`, width / 2, height * 0.45);
 
     for (const btn of this._getButtons()) {
       const isHovered = this.hovered === btn.id;

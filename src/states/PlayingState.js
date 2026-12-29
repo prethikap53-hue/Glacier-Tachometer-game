@@ -6,6 +6,7 @@ import { Token } from '../entities/Token.js';
 import { Hud } from '../ui/Hud.js';
 import { Level1FrozenFoundations } from '../levels/Level1FrozenFoundations.js';
 import { Level2SplitLanes } from '../levels/Level2SplitLanes.js';
+import { Storage } from '../engine/Storage.js';
 
 export class PlayingState {
   constructor(context) {
@@ -44,6 +45,7 @@ export class PlayingState {
   enter(params = {}) {
     if (!params.resume) {
       const lvl = params.level || 1;
+      this.currentLevel = lvl;
       this.icefield.configureLevel(lvl);
       this.level = lvl >= 2 ? new Level2SplitLanes() : new Level1FrozenFoundations();
       this.wind.gustStrength = lvl >= 2 ? 580 : 420;
@@ -84,11 +86,14 @@ export class PlayingState {
     this.wind.update(dt);
     this.level.update(dt, input, this.player, this.icefield.assemblies, this.tokensCollected, this.wind.phase);
 
-    // Trigger Level 1 Complete / You Win
+    // Trigger Level Complete / You Win
     if (this.level.step >= 7 || this.distance >= 5000) {
       const peakFlywheelRpm = Math.max(...this.icefield.assemblies.map((a) => a.rpm));
+      const highScore = Storage.saveHighScore(this.score);
       states.change('win', {
+        level: this.currentLevel,
         score: this.score,
+        highScore,
         elapsedTime: this.elapsedTime,
         tokensCollected: this.tokensCollected,
         peakFlywheelRpm,
@@ -99,8 +104,11 @@ export class PlayingState {
     // Check flywheel redline failure
     for (const assembly of this.icefield.assemblies) {
       if (assembly.hasFailed) {
+        const highScore = Storage.saveHighScore(this.score);
         states.change('gameover', {
+          level: this.currentLevel,
           score: this.score,
+          highScore,
           maxRpm: Math.round(this.rpm),
           reason: 'FLYWHEEL REDLINE FAILURE',
         });
