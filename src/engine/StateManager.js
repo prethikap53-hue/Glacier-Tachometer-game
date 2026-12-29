@@ -6,6 +6,7 @@ export class StateManager {
     this._states = new Map();
     this._current = null;
     this._currentName = null;
+    this._fadeAlpha = 0;
   }
 
   register(name, state) {
@@ -24,6 +25,7 @@ export class StateManager {
 
     this._current = next;
     this._currentName = name;
+    this._fadeAlpha = 1.0;
 
     if (typeof this._current.enter === 'function') {
       this._current.enter(params);
@@ -35,6 +37,9 @@ export class StateManager {
   }
 
   update(dt) {
+    if (this._fadeAlpha > 0) {
+      this._fadeAlpha = Math.max(0, this._fadeAlpha - dt * 3.2);
+    }
     if (this._current && typeof this._current.update === 'function') {
       this._current.update(dt);
     }
@@ -43,6 +48,12 @@ export class StateManager {
   render(ctx, alpha) {
     if (this._current && typeof this._current.render === 'function') {
       this._current.render(ctx, alpha);
+    }
+    if (this._fadeAlpha > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(4, 13, 21, ${this._fadeAlpha.toFixed(2)})`;
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
     }
   }
 }

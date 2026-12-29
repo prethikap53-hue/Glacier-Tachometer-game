@@ -253,6 +253,28 @@ export class PlayingState {
       t.render(ctx);
     }
 
+    // Subtle ice reflection beneath player
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.translate(0, (height - 86) * 2);
+    ctx.scale(1, -0.45);
+    this.player.render(ctx);
+    ctx.restore();
+
+    // Dynamic lighting glow around player
+    const glow = ctx.createRadialGradient(
+      this.player.x + this.player.width / 2,
+      this.player.y + this.player.height / 2,
+      8,
+      this.player.x + this.player.width / 2,
+      this.player.y + this.player.height / 2,
+      110
+    );
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(this.player.x - 90, this.player.y - 90, 220, 220);
+
     // Animated player character
     this.player.render(ctx);
 

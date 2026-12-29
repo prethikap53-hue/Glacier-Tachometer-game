@@ -44,6 +44,7 @@ export class CrevasseTachometerAssembly {
       appliedTorque: 0,
     };
     this.couplingTorque = 0;
+    this.sparks = [];
   }
 
   _computeRpm(omega) {
@@ -108,6 +109,26 @@ export class CrevasseTachometerAssembly {
       }
     } else {
       this.redlineTimer = Math.max(0, this.redlineTimer - dt * 1.5);
+    }
+
+    // Emit mechanical sparks when revving or in redline
+    if ((this.controlPoint.appliedTorque > 0 || this.rpm >= this.redlineRpm) && Math.random() < 0.45) {
+      this.sparks.push({
+        x: this.x + (Math.random() - 0.5) * 14,
+        y: this.y + 32 + (Math.random() - 0.5) * 14,
+        vx: (Math.random() - 0.5) * 160,
+        vy: -60 - Math.random() * 120,
+        life: 0.25 + Math.random() * 0.2,
+      });
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 420 * dt;
+      s.life -= dt;
+      if (s.life <= 0) this.sparks.splice(i, 1);
     }
 
     // Reset torques for next frame
@@ -199,6 +220,12 @@ export class CrevasseTachometerAssembly {
     ctx.arc(0, -22, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // Mechanical sparks
+    for (const s of this.sparks) {
+      ctx.fillStyle = `rgba(253, 224, 71, ${Math.min(1, s.life * 3).toFixed(2)})`;
+      ctx.fillRect(s.x, s.y, 3, 3);
+    }
 
     if (playerNear) {
       ctx.fillStyle = '#e0f7ff';
