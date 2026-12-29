@@ -1,0 +1,217 @@
+/**
+ * Layered parallax alpine icefield environment with snow-covered mountains,
+ * moving clouds, crevasses, ice bridges, frozen platforms, and snow particles.
+ */
+export class AlpineIcefield {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.time = 0;
+    this.scroll = 0;
+
+    this.clouds = this._createClouds(8);
+    this.snowParticles = this._createSnow(110);
+    this.platforms = this._createPlatforms();
+    this.crevasses = this._createCrevasses();
+  }
+
+  _createClouds(count) {
+    const clouds = [];
+    for (let i = 0; i < count; i++) {
+      clouds.push({
+        x: Math.random() * this.width,
+        y: 45 + Math.random() * 165,
+        w: 110 + Math.random() * 130,
+        h: 28 + Math.random() * 20,
+        speed: 10 + Math.random() * 22,
+        alpha: 0.25 + Math.random() * 0.3,
+      });
+    }
+    return clouds;
+  }
+
+  _createSnow(count) {
+    const flakes = [];
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        r: 1 + Math.random() * 2.8,
+        vy: 35 + Math.random() * 70,
+        vx: -22 + Math.random() * 44,
+        alpha: 0.3 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    return flakes;
+  }
+
+  _createPlatforms() {
+    return [
+      { x: 140, y: 220, w: 180, h: 24 },
+      { x: 540, y: 390, w: 210, h: 24 },
+      { x: 920, y: 260, w: 190, h: 24 },
+    ];
+  }
+
+  _createCrevasses() {
+    return [
+      { x: 260, w: 120, bridge: true },
+      { x: 820, w: 145, bridge: true },
+    ];
+  }
+
+  update(dt, scrollDelta = 0) {
+    this.time += dt;
+    this.scroll += scrollDelta;
+
+    for (const c of this.clouds) {
+      c.x += c.speed * dt;
+      if (c.x - c.w > this.width) {
+        c.x = -c.w;
+      }
+    }
+
+    for (const f of this.snowParticles) {
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(this.time * 1.5 + f.phase) * 15) * dt;
+      if (f.y > this.height + 6) {
+        f.y = -6;
+        f.x = Math.random() * this.width;
+      }
+      if (f.x < -8) f.x = this.width + 8;
+      if (f.x > this.width + 8) f.x = -8;
+    }
+  }
+
+  render(ctx) {
+    this._renderSky(ctx);
+    this._renderClouds(ctx);
+    this._renderParallaxMountains(ctx, 0.15, '#102e47', '#d8f1ff', 210);
+    this._renderParallaxMountains(ctx, 0.35, '#0b2236', '#a8dcf5', 310);
+    this._renderIcefieldFloorAndCrevasses(ctx);
+    this._renderFrozenPlatforms(ctx);
+    this._renderSnow(ctx);
+  }
+
+  _renderSky(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, this.height);
+    grad.addColorStop(0, '#051424');
+    grad.addColorStop(0.55, '#0d2d4a');
+    grad.addColorStop(1, '#164769');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  _renderClouds(ctx) {
+    for (const c of this.clouds) {
+      ctx.fillStyle = `rgba(215, 242, 255, ${c.alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.w * 0.25, c.y + 6, c.w * 0.3, c.h * 0.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.25, c.y + 6, c.w * 0.32, c.h * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _renderParallaxMountains(ctx, factor, bodyColor, snowColor, baseY) {
+    const shift = (this.scroll * factor) % this.width;
+    const drawRange = (offsetX) => {
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.moveTo(offsetX, this.height);
+      ctx.lineTo(offsetX, baseY + 140);
+      ctx.lineTo(offsetX + 180, baseY - 20);
+      ctx.lineTo(offsetX + 380, baseY + 110);
+      ctx.lineTo(offsetX + 620, baseY - 60);
+      ctx.lineTo(offsetX + 860, baseY + 95);
+      ctx.lineTo(offsetX + 1080, baseY - 30);
+      ctx.lineTo(offsetX + this.width, baseY + 100);
+      ctx.lineTo(offsetX + this.width, this.height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Snow caps
+      ctx.fillStyle = snowColor;
+      const peaks = [
+        [offsetX + 180, baseY - 20, 62],
+        [offsetX + 620, baseY - 60, 84],
+        [offsetX + 1080, baseY - 30, 68],
+      ];
+      for (const [px, py, spread] of peaks) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - spread * 0.55, py + spread * 0.55);
+        ctx.lineTo(px - spread * 0.12, py + spread * 0.42);
+        ctx.lineTo(px + spread * 0.18, py + spread * 0.54);
+        ctx.lineTo(px + spread * 0.55, py + spread * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+
+    drawRange(-shift);
+    drawRange(this.width - shift);
+  }
+
+  _renderIcefieldFloorAndCrevasses(ctx) {
+    const floorY = this.height - 86;
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, this.height);
+    floorGrad.addColorStop(0, '#1e5273');
+    floorGrad.addColorStop(1, '#091f30');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, this.width, 86);
+
+    // Crevasses & Ice Bridges
+    for (const cr of this.crevasses) {
+      // Deep dark crevasse chasm
+      ctx.fillStyle = '#030b12';
+      ctx.beginPath();
+      ctx.moveTo(cr.x, floorY);
+      ctx.lineTo(cr.x + 18, this.height);
+      ctx.lineTo(cr.x + cr.w - 18, this.height);
+      ctx.lineTo(cr.x + cr.w, floorY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing icy walls
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Translucent ice bridge spanning the crevasse
+      if (cr.bridge) {
+        ctx.fillStyle = 'rgba(165, 243, 252, 0.78)';
+        ctx.fillRect(cr.x - 8, floorY - 4, cr.w + 16, 12);
+        ctx.strokeStyle = '#e0f7ff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cr.x - 8, floorY - 4, cr.w + 16, 12);
+      }
+    }
+  }
+
+  _renderFrozenPlatforms(ctx) {
+    for (const p of this.platforms) {
+      const grad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+      grad.addColorStop(0, '#e0f7ff');
+      grad.addColorStop(0.35, '#7dd3fc');
+      grad.addColorStop(1, '#1d5c82');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+  }
+
+  _renderSnow(ctx) {
+    for (const f of this.snowParticles) {
+      ctx.fillStyle = `rgba(236, 248, 255, ${f.alpha})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}

@@ -1,8 +1,10 @@
 import { Collision } from '../engine/Collision.js';
+import { AlpineIcefield } from '../world/AlpineIcefield.js';
 
 export class PlayingState {
   constructor(context) {
     this.ctxInfo = context;
+    this.icefield = new AlpineIcefield(context.width, context.height);
     this.reset();
   }
 
@@ -79,6 +81,7 @@ export class PlayingState {
     // Score & distance
     this.distance += 120 * rpmFactor * dt;
     this.score = Math.floor(this.distance);
+    this.icefield.update(dt, 90 * rpmFactor * dt);
 
     // Spawn glacier hazards
     this.spawnTimer -= dt;
@@ -142,12 +145,8 @@ export class PlayingState {
   render(ctx) {
     const { width, height } = this.ctxInfo;
 
-    // Ice track background
-    const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, '#071e32');
-    grad.addColorStop(1, '#0d3654');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    // Layered parallax alpine icefield background
+    this.icefield.render(ctx);
 
     // Subtle speed lines
     ctx.strokeStyle = 'rgba(130, 215, 255, 0.08)';
