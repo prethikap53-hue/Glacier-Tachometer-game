@@ -3,12 +3,14 @@ import { AlpineIcefield } from '../world/AlpineIcefield.js';
 import { WindSystem } from '../world/WindSystem.js';
 import { Player } from '../entities/Player.js';
 import { Token } from '../entities/Token.js';
+import { Hud } from '../ui/Hud.js';
 
 export class PlayingState {
   constructor(context) {
     this.ctxInfo = context;
     this.icefield = new AlpineIcefield(context.width, context.height);
     this.wind = new WindSystem(context.width, context.height);
+    this.hud = new Hud(context.width, context.height);
     this.reset();
   }
 
@@ -20,6 +22,8 @@ export class PlayingState {
     this.maxRpm = 8000;
     this.score = 0;
     this.distance = 0;
+    this.elapsedTime = 0;
+    this.tokensCollected = 0;
     this.hazards = [];
     this.crystals = [];
     this.tokens = this._spawnLedgeTokens();
@@ -59,6 +63,7 @@ export class PlayingState {
 
     const rpmFactor = 1 + (this.rpm / this.maxRpm) * 1.15;
 
+    this.elapsedTime += dt;
     // Score & distance
     this.distance += 120 * rpmFactor * dt;
     this.score = Math.floor(this.distance);
@@ -161,6 +166,7 @@ export class PlayingState {
 
       if (Collision.circleRect(t, playerBounds)) {
         this.distance += 300;
+        this.tokensCollected += 1;
         this.tokens.splice(i, 1);
         continue;
       }
@@ -227,53 +233,16 @@ export class PlayingState {
     // Wind gust particles & warning banner
     this.wind.render(ctx);
 
-    // HUD: Score & Tachometer Gauge
-    ctx.fillStyle = '#e0f7ff';
-    ctx.font = 'bold 24px "Segoe UI", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`SCORE: ${this.score}`, 24, 42);
-
-    this._renderTachometer(ctx, width - 120, height - 110, 82);
-  }
-
-  _renderTachometer(ctx, cx, cy, radius) {
-    const startAngle = Math.PI * 0.75;
-    const endAngle = Math.PI * 2.25;
-    const ratio = Math.min(1, this.rpm / this.maxRpm);
-    const needleAngle = startAngle + (endAngle - startAngle) * ratio;
-
-    // Gauge backdrop
-    ctx.fillStyle = 'rgba(6, 19, 31, 0.8)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Arc track
-    ctx.strokeStyle = '#1d4d73';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius - 12, startAngle, endAngle);
-    ctx.stroke();
-
-    // Active RPM arc
-    ctx.strokeStyle = ratio > 0.8 ? '#ff595e' : '#38bdf8';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius - 12, startAngle, needleAngle);
-    ctx.stroke();
-
-    // Needle
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(needleAngle) * (radius - 20), cy + Math.sin(needleAngle) * (radius - 20));
-    ctx.stroke();
-
-    // RPM readout
-    ctx.fillStyle = '#e0f7ff';
-    ctx.font = 'bold 16px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${Math.round(this.rpm)} RPM`, cx, cy + 38);
+    // Premium HUD
+    this.hud.render(ctx, {
+      score: this.score,
+      elapsedTime: this.elapsedTime,
+      rpm: this.rpm,
+      maxRpm: this.maxRpm,
+      assemblies: this.icefield.assemblies,
+      tokensCollected: this.tokensCollected,
+      tokensOnLedges: this.tokens.length,
+      distance: this.distance,
+    });
   }
 }
