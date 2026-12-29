@@ -70,6 +70,16 @@ export class AlpineIcefield {
     this.time += dt;
     this.scroll += scrollDelta;
 
+    // Coupled drive-line physics between adjacent assemblies (equal & opposite torque)
+    const couplingStiffness = 1.8;
+    for (let i = 0; i < this.assemblies.length - 1; i++) {
+      const a = this.assemblies[i];
+      const b = this.assemblies[i + 1];
+      const torqueTransfer = couplingStiffness * (a.angularVelocityA - b.angularVelocityA);
+      a.addCouplingTorque(-torqueTransfer);
+      b.addCouplingTorque(torqueTransfer);
+    }
+
     for (const a of this.assemblies) {
       a.update(dt);
     }
@@ -99,6 +109,7 @@ export class AlpineIcefield {
     this._renderParallaxMountains(ctx, 0.15, '#102e47', '#d8f1ff', 210);
     this._renderParallaxMountains(ctx, 0.35, '#0b2236', '#a8dcf5', 310);
     this._renderIcefieldFloorAndCrevasses(ctx);
+    this._renderCouplingShafts(ctx);
     for (const a of this.assemblies) {
       const near = playerBounds ? a.isPlayerNear(playerBounds) : false;
       a.render(ctx, near);
@@ -117,6 +128,16 @@ export class AlpineIcefield {
   }
 
   _renderClouds(ctx) {
+    // Coupled drive-line physics between adjacent assemblies (equal & opposite torque)
+    const couplingStiffness = 1.8;
+    for (let i = 0; i < this.assemblies.length - 1; i++) {
+      const a = this.assemblies[i];
+      const b = this.assemblies[i + 1];
+      const torqueTransfer = couplingStiffness * (a.angularVelocityA - b.angularVelocityA);
+      a.addCouplingTorque(-torqueTransfer);
+      b.addCouplingTorque(torqueTransfer);
+    }
+
     for (const a of this.assemblies) {
       a.update(dt);
     }
@@ -169,6 +190,20 @@ export class AlpineIcefield {
 
     drawRange(-shift);
     drawRange(this.width - shift);
+  }
+
+  _renderCouplingShafts(ctx) {
+    for (let i = 0; i < this.assemblies.length - 1; i++) {
+      const a = this.assemblies[i];
+      const b = this.assemblies[i + 1];
+      const y = this.height - 46;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, y);
+      ctx.lineTo(b.x, y);
+      ctx.stroke();
+    }
   }
 
   _renderIcefieldFloorAndCrevasses(ctx) {

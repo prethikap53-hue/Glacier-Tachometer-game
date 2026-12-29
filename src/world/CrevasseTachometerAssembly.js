@@ -43,6 +43,7 @@ export class CrevasseTachometerAssembly {
       height: 42,
       appliedTorque: 0,
     };
+    this.couplingTorque = 0;
   }
 
   _computeRpm(omega) {
@@ -73,9 +74,17 @@ export class CrevasseTachometerAssembly {
     }
   }
 
+  /**
+   * Adds external coupling torque from a connected flywheel assembly.
+   */
+  addCouplingTorque(torque) {
+    this.couplingTorque += torque;
+  }
+
   update(dt) {
-    // Net torque = applied mechanical torque - viscous damping
-    const netTorque = this.controlPoint.appliedTorque - this.damping * this.angularVelocityA;
+    // Net torque = applied mechanical torque + coupling torque - viscous damping
+    const netTorque =
+      this.controlPoint.appliedTorque + this.couplingTorque - this.damping * this.angularVelocityA;
     const angularAccel = netTorque / this.effectiveInertia;
 
     this.angularVelocityA += angularAccel * dt;
@@ -101,8 +110,9 @@ export class CrevasseTachometerAssembly {
       this.redlineTimer = Math.max(0, this.redlineTimer - dt * 1.5);
     }
 
-    // Reset applied torque for next frame
+    // Reset torques for next frame
     this.controlPoint.appliedTorque = 0;
+    this.couplingTorque = 0;
   }
 
   render(ctx, playerNear = false) {
