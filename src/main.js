@@ -6,6 +6,7 @@ import { MenuState } from './states/MenuState.js';
 import { PlayingState } from './states/PlayingState.js';
 import { PausedState } from './states/PausedState.js';
 import { GameOverState } from './states/GameOverState.js';
+import { WinState } from './states/WinState.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -36,6 +37,7 @@ function bootstrap() {
   states.register('playing', new PlayingState(context));
   states.register('paused', new PausedState(context));
   states.register('gameover', new GameOverState(context));
+  states.register('win', new WinState(context));
 
   states.change('menu');
 

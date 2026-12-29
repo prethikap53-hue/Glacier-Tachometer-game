@@ -73,6 +73,18 @@ export class PlayingState {
     this.wind.update(dt);
     this.level.update(dt, input, this.player, this.icefield.assemblies, this.tokensCollected, this.wind.phase);
 
+    // Trigger Level 1 Complete / You Win
+    if (this.level.step >= 7 || this.distance >= 5000) {
+      const peakFlywheelRpm = Math.max(...this.icefield.assemblies.map((a) => a.rpm));
+      states.change('win', {
+        score: this.score,
+        elapsedTime: this.elapsedTime,
+        tokensCollected: this.tokensCollected,
+        peakFlywheelRpm,
+      });
+      return;
+    }
+
     // Check flywheel redline failure
     for (const assembly of this.icefield.assemblies) {
       if (assembly.hasFailed) {

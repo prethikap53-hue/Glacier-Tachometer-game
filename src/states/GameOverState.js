@@ -1,20 +1,61 @@
+import { Collision } from '../engine/Collision.js';
+
 export class GameOverState {
   constructor(context) {
     this.ctxInfo = context;
     this.score = 0;
     this.maxRpm = 0;
+    this.reason = 'OUT / GAME OVER';
+    this.hovered = null;
   }
 
   enter(params = {}) {
     this.score = params.score || 0;
     this.maxRpm = params.maxRpm || 0;
-    this.reason = params.reason || 'HULL BREACHED';
+    this.reason = params.reason || 'OUT / GAME OVER';
+    this.hovered = null;
+  }
+
+  _getButtons() {
+    const { width, height } = this.ctxInfo;
+    return [
+      {
+        id: 'restart',
+        label: 'RESTART',
+        x: width / 2 - 140,
+        y: height * 0.58,
+        width: 280,
+        height: 54,
+        primary: true,
+      },
+      {
+        id: 'menu',
+        label: 'MAIN MENU',
+        x: width / 2 - 140,
+        y: height * 0.69,
+        width: 280,
+        height: 46,
+        primary: false,
+      },
+    ];
   }
 
   update() {
     const { input, states } = this.ctxInfo;
+    const buttons = this._getButtons();
+    this.hovered = null;
 
-    if (input.wasPressed('Space') || input.wasPressed('Enter') || input.pointer.wasPressed) {
+    for (const btn of buttons) {
+      if (Collision.pointInRect(input.pointer.x, input.pointer.y, btn)) {
+        this.hovered = btn.id;
+        if (input.pointer.wasPressed) {
+          states.change(btn.id === 'restart' ? 'playing' : 'menu');
+          return;
+        }
+      }
+    }
+
+    if (input.wasPressed('Space') || input.wasPressed('Enter') || input.wasPressed('KeyR')) {
       states.change('playing');
     } else if (input.wasPressed('KeyM')) {
       states.change('menu');
@@ -30,14 +71,28 @@ export class GameOverState {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ff6b6b';
     ctx.font = 'bold 54px "Segoe UI", sans-serif';
-    ctx.fillText(this.reason, width / 2, height * 0.35);
+    ctx.fillText(this.reason, width / 2, height * 0.34);
 
     ctx.fillStyle = '#e0f7ff';
     ctx.font = 'bold 30px "Segoe UI", sans-serif';
-    ctx.fillText(`FINAL SCORE: ${this.score}`, width / 2, height * 0.48);
+    ctx.fillText(`FINAL SCORE: ${this.score}`, width / 2, height * 0.45);
 
-    ctx.fillStyle = '#7cd4f8';
-    ctx.font = '20px "Segoe UI", sans-serif';
-    ctx.fillText('Press SPACE or Click to Retry   |   M for Menu', width / 2, height * 0.64);
+    for (const btn of this._getButtons()) {
+      const isHovered = this.hovered === btn.id;
+      ctx.fillStyle = btn.primary
+        ? isHovered ? '#38bdf8' : '#0284c7'
+        : isHovered ? '#1e4e70' : '#0d273d';
+      ctx.strokeStyle = isHovered ? '#e0f7ff' : '#5bb5d5';
+      ctx.lineWidth = 2;
+      ctx.fillRect(btn.x, btn.y, btn.width, btn.height);
+      ctx.strokeRect(btn.x, btn.y, btn.width, btn.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(btn.label, btn.x + btn.width / 2, btn.y + btn.height / 2);
+    }
+    ctx.textBaseline = 'alphabetic';
   }
 }
