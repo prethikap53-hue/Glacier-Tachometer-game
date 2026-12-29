@@ -155,6 +155,10 @@ export class MenuState {
     if (Collision.pointInRect(px, py, { x: rowX, y: height / 2 + 45, width: rowW, height: 48 })) {
       this.settings.hudGauge = !this.settings.hudGauge;
     }
+    // Audio Mute row
+    if (Collision.pointInRect(px, py, { x: rowX, y: height / 2 + 110, width: rowW, height: 48 })) {
+      this.ctxInfo.audio.toggleMute();
+    }
   }
 
   render(ctx) {
@@ -477,6 +481,7 @@ export class MenuState {
         { label: 'Snowfall Intensity', value: this.settings.snowIntensity, y: height / 2 - 85 },
         { label: 'Difficulty', value: this.settings.difficulty, y: height / 2 - 20 },
         { label: 'Tachometer HUD', value: this.settings.hudGauge ? 'On' : 'Off', y: height / 2 + 45 },
+        { label: 'Audio', value: this.ctxInfo.audio.muted ? 'Muted' : `${Math.round(this.ctxInfo.audio.volume * 100)}%`, y: height / 2 + 110 },
       ];
 
       for (const r of rows) {

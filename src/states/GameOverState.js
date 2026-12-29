@@ -14,6 +14,7 @@ export class GameOverState {
     this.maxRpm = params.maxRpm || 0;
     this.reason = params.reason || 'OUT / GAME OVER';
     this.hovered = null;
+    this.ctxInfo.audio.playFailure();
   }
 
   _getButtons() {

@@ -2,6 +2,7 @@ import { CanvasScaler } from './engine/CanvasScaler.js';
 import { GameLoop } from './engine/GameLoop.js';
 import { InputManager } from './engine/InputManager.js';
 import { StateManager } from './engine/StateManager.js';
+import { SoundManager } from './audio/SoundManager.js';
 import { MenuState } from './states/MenuState.js';
 import { PlayingState } from './states/PlayingState.js';
 import { PausedState } from './states/PausedState.js';
@@ -22,6 +23,7 @@ function bootstrap() {
   const scaler = new CanvasScaler(canvas, container, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const input = new InputManager(canvas, scaler);
   const states = new StateManager();
+  const audio = new SoundManager();
 
   const context = {
     canvas,
@@ -29,6 +31,7 @@ function bootstrap() {
     scaler,
     input,
     states,
+    audio,
     width: LOGICAL_WIDTH,
     height: LOGICAL_HEIGHT,
   };

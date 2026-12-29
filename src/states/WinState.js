@@ -20,6 +20,7 @@ export class WinState {
     this.tokensCollected = params.tokensCollected || 0;
     this.peakFlywheelRpm = params.peakFlywheelRpm || 0;
     this.hovered = null;
+    this.ctxInfo.audio.playVictory();
   }
 
   _getButtons() {

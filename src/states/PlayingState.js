@@ -49,6 +49,7 @@ export class PlayingState {
       this.wind.gustStrength = lvl >= 2 ? 580 : 420;
       this.reset();
     }
+    this.ctxInfo.audio.startMusic();
   }
 
   update(dt) {
@@ -58,9 +59,14 @@ export class PlayingState {
       states.change('paused', { snapshot: this });
       return;
     }
+    if (input.wasPressed('KeyM')) {
+      this.ctxInfo.audio.toggleMute();
+    }
 
     const groundY = height - 86;
     const isRunning = this.player.update(dt, input, width, groundY, this.icefield.platforms);
+    this.ctxInfo.audio.playFootstep(dt, this.player.onGround && Math.abs(this.player.vx) > 25, isRunning);
+    this.ctxInfo.audio.playRedlineAlert(dt, this.icefield.assemblies.some((a) => a.rpm >= a.redlineRpm));
 
     if (isRunning) {
       this.rpm = Math.min(this.maxRpm, this.rpm + 3800 * dt);
